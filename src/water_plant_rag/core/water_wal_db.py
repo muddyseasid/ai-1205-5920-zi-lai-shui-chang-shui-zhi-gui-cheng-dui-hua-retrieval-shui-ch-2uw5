@@ -145,6 +145,28 @@ class WaterWalDatabase:
                 created_at TEXT NOT NULL
             )
             """,
+            """
+            CREATE TABLE IF NOT EXISTS water_lab_readings (
+                reading_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                plant_id TEXT NOT NULL,
+                role_id TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                canonical_value REAL NOT NULL,
+                canonical_unit TEXT NOT NULL,
+                raw_value REAL NOT NULL,
+                raw_unit TEXT NOT NULL,
+                source TEXT NOT NULL,
+                status TEXT NOT NULL,
+                supersedes_reading_id TEXT NOT NULL DEFAULT '',
+                query_ts TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_water_lab_readings_session
+            ON water_lab_readings (session_id, plant_id, metric, status)
+            """,
         )
         with self.immediate_transaction() as conn:
             for ddl in ddl_statements:

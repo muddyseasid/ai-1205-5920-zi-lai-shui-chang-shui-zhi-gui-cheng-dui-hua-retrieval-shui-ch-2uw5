@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..condition_guard.contracts import ConditionGuardResult
 from ..plant_zone_acl_filter.contracts import AclFilterDecision
 from ..sop_effective_timeline.contracts import TimelineFilterResult
 from ..turbidity_passage_finder.contracts import RetrievalOutcome
@@ -20,14 +21,18 @@ class QuoteFidelityAuditorService:
         acl_decision: AclFilterDecision,
         timeline_result: TimelineFilterResult,
         retrieval_outcome: RetrievalOutcome,
+        guard_result: ConditionGuardResult | None = None,
     ) -> QuoteAuditReport:
         """Compose a disposal sheet from retrieved passages and audit all sentence citations."""
+        actionable_ids = guard_result.actionable_id_set() if guard_result is not None else None
         sheet = compose_grounded_sheet(
             plant_id=acl_decision.requested_plant_id,
             role_id=acl_decision.role_id,
             query_ts=timeline_result.query_ts,
             config_hash=timeline_result.config_hash,
             outcome=retrieval_outcome,
+            actionable_passage_ids=actionable_ids,
+            guard_evaluated=bool(guard_result and guard_result.evaluated),
         )
         return self.audit_existing_sheet(
             sheet=sheet,

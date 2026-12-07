@@ -26,6 +26,8 @@ ROUTE_CATALOG: tuple[dict[str, str], ...] = (
     {"method": "GET", "path": "/healthz", "summary": "Liveness and WAL/config_hash health probe"},
     {"method": "GET", "path": "/routes", "summary": "Discover available API endpoints"},
     {"method": "POST", "path": "/api/v1/water-rag/ask", "summary": "Conversational SOP retrieval with ACL & timeline audit"},
+    {"method": "POST", "path": "/api/v1/water-rag/readings/correct", "summary": "Correct a lab reading, invalidate old advice, and recompute"},
+    {"method": "GET", "path": "/api/v1/water-rag/readings", "summary": "List active and historical lab readings for a session"},
     {"method": "POST", "path": "/api/v1/water-rag/sop/publish", "summary": "Optimistic-lock SOP revision publish and config_hash broadcast"},
     {"method": "POST", "path": "/api/v1/water-rag/sop/rollback", "summary": "Rollback SOP revision and broadcast config_hash"},
     {"method": "GET", "path": "/api/v1/water-rag/evidence/recent", "summary": "Fetch recent disposal evidence vouchers"},
@@ -111,6 +113,30 @@ def make_handler(pipeline: WaterPlantRagPipeline, lock: threading.Lock) -> type[
                 )
                 return
 
+            if path == "/api/v1/water-rag/readings":
+                qs = parse_qs(parsed.query)
+                session_id = qs.get("session_id", [""])[0]
+                plant_id = qs.get("plant_id", [""])[0]
+                if not session_id or not plant_id:
+                    self._send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "session_id and plant_id query parameters are required"},
+                    )
+                    return
+                with lock:
+                    active = pipeline.reading_ledger.list_active_readings(session_id, plant_id)
+                    history = pipeline.reading_ledger.list_history(session_id, plant_id)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "session_id": session_id,
+                        "plant_id": plant_id,
+                        "active_readings": [r.to_dict() for r in active],
+                        "history": [r.to_dict() for r in history],
+                    },
+                )
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Route not found: {path}"})
 
         def do_POST(self) -> None:
@@ -135,6 +161,34 @@ def make_handler(pipeline: WaterPlantRagPipeline, lock: threading.Lock) -> type[
                             raw_query=str(body["query"]),
                             query_ts=str(body["query_ts"]),
                             session_id=str(body.get("session_id", "HTTP-SESSION")),
+                            expected_config_hash=body.get("expected_config_hash"),
+                            explicit_readings=body.get("readings"),
+                        )
+                    self._send_json(HTTPStatus.OK, res)
+                except (
+                    AclConfigHashMismatchError,
+                    TimelineConfigHashMismatchError,
+                    EvidenceConfigHashMismatchError,
+                ) as exc:
+                    self._send_json(HTTPStatus.CONFLICT, {"error_code": "CONFIG_HASH_MISMATCH", "error": str(exc)})
+                except (InvalidTimelineWindowError, ValueError) as exc:
+                    self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
+                return
+
+            if path == "/api/v1/water-rag/readings/correct":
+                for field in ("role_id", "plant_id", "session_id", "query_ts", "readings"):
+                    if not body.get(field):
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Missing required field: {field}"})
+                        return
+                try:
+                    with lock:
+                        res = pipeline.correct_reading(
+                            role_id=str(body["role_id"]),
+                            plant_id=str(body["plant_id"]),
+                            session_id=str(body["session_id"]),
+                            query_ts=str(body["query_ts"]),
+                            corrected_readings=list(body["readings"]),
+                            raw_query=body.get("query"),
                             expected_config_hash=body.get("expected_config_hash"),
                         )
                     self._send_json(HTTPStatus.OK, res)

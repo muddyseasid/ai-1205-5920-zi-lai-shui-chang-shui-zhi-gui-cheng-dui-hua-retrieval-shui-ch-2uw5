@@ -35,6 +35,25 @@ class TestChlorineTurnTracker(unittest.TestCase):
             self.assertEqual(sliced_bytes, ent.raw_fragment)
             self.assertGreater(ent.byte_end, ent.byte_start)
 
+    def test_microgram_concentration_normalized_to_milligram(self) -> None:
+        """μg/L (incl. full-width) measurements carry an mg/L normalized value with byte offsets."""
+        raw = "北郊加氯间测得出厂水余氯 Ｃｌ₂ 为 ４００ ｕｇ／Ｌ，需复核 ＮａＣｌＯ。"
+        norm = self.tracker.normalize_only(raw)
+        raw_bytes = raw.encode("utf-8")
+        measurements = [e for e in norm.entities if e.entity_type == "MEASUREMENT"]
+        self.assertTrue(measurements)
+        micro = next(e for e in measurements if "ug/L" in e.canonical_value)
+        self.assertEqual(micro.normalized_value, "0.4 mg/L")
+        # Byte offsets still map exactly back to the original full-width fragment.
+        self.assertEqual(
+            raw_bytes[micro.byte_start:micro.byte_end].decode("utf-8"),
+            "４００ ｕｇ／Ｌ",
+        )
+
+        ascii_micro = self.tracker.normalize_only("余氯 360 μg/L")
+        ascii_meas = next(e for e in ascii_micro.entities if e.entity_type == "MEASUREMENT")
+        self.assertEqual(ascii_meas.normalized_value, "0.36 mg/L")
+
     def test_superscript_ion_formula_offsets(self) -> None:
         """superscript charge markers such as BrO₃⁻ and ClO₂⁻ map back cleanly."""
         raw = "主臭氧接触池检测到 ＢｒＯ₃⁻ 为 0.008 mg/L，备用厂测得 ＣｌＯ₂⁻ 正常。"

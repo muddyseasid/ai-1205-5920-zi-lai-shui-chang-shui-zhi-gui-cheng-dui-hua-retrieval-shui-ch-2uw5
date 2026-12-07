@@ -50,34 +50,60 @@ def compute_sentence_fidelity(claim_text: str, source_text: str) -> tuple[float,
     return round(min(1.0, score), 4), round(numeric_ratio, 4)
 
 
+def _build_sentence(idx: int, scored: ScoredPassage) -> DisposalSentence:
+    p = scored.passage
+    claim = f"[{p.sop_id}|条款{p.clause_no}] {p.text}"
+    return DisposalSentence(
+        sentence_index=idx,
+        claim_text=claim,
+        cited_sop_id=p.sop_id,
+        cited_passage_id=p.passage_id,
+        cited_plant_id=p.plant_id,
+        cited_zone_id=p.zone_id,
+        clause_no=p.clause_no,
+    )
+
+
 def compose_grounded_sheet(
     plant_id: str,
     role_id: str,
     query_ts: str,
     config_hash: str,
     outcome: RetrievalOutcome,
+    actionable_passage_ids: frozenset[str] | set[str] | None = None,
+    guard_evaluated: bool = False,
 ) -> DisposalSheet:
-    """Draft a disposal sheet whose every sentence quotes an approved, retrieved SOP passage."""
+    """Draft a disposal sheet whose actionable sentences quote approved, condition-passing SOP passages.
+
+    When a condition guard result is supplied, only actionable passages enter the operational
+    sheet; the remaining retrieved clauses are attached separately as reference sentences.
+    """
     sentences: list[DisposalSentence] = []
-    for idx, scored in enumerate(outcome.passages, start=1):
-        p = scored.passage
-        claim = f"[{p.sop_id}|条款{p.clause_no}] {p.text}"
-        sentences.append(
-            DisposalSentence(
-                sentence_index=idx,
-                claim_text=claim,
-                cited_sop_id=p.sop_id,
-                cited_passage_id=p.passage_id,
-                cited_plant_id=p.plant_id,
-                cited_zone_id=p.zone_id,
-                clause_no=p.clause_no,
-            )
+    reference: list[DisposalSentence] = []
+    action_idx = 0
+    ref_idx = 0
+    for scored in outcome.passages:
+        pid = scored.passage.passage_id
+        is_actionable = actionable_passage_ids is None or pid in actionable_passage_ids
+        if is_actionable:
+            action_idx += 1
+            sentences.append(_build_sentence(action_idx, scored))
+        else:
+            ref_idx += 1
+            reference.append(_build_sentence(ref_idx, scored))
+
+    if guard_evaluated:
+        title = (
+            f"{plant_id} 水质工艺处置建议单（可执行条款 {len(sentences)} 条，参考条款 {len(reference)} 条）"
+            if sentences
+            else f"{plant_id} 无满足组合条件的可执行处置条款（{len(reference)} 条参考）"
         )
-    title = (
-        f"{plant_id} 水质工艺处置建议单（共 {len(sentences)} 条生效条款）"
-        if sentences
-        else f"{plant_id} 无可用生效处置条款（{outcome.status}）"
-    )
+    else:
+        title = (
+            f"{plant_id} 水质工艺处置建议单（共 {len(sentences)} 条生效条款）"
+            if sentences
+            else f"{plant_id} 无可用生效处置条款（{outcome.status}）"
+        )
     return DisposalSheet(
         plant_id=plant_id,
         role_id=role_id,
@@ -85,6 +111,7 @@ def compose_grounded_sheet(
         config_hash=config_hash,
         summary_title=title,
         sentences=tuple(sentences),
+        reference_sentences=tuple(reference),
     )
 
 

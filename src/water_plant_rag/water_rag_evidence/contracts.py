@@ -48,6 +48,11 @@ class DisposalEvidenceReceipt:
     overall_fidelity: float
     leaked_sop_ids: tuple[str, ...]
     created_at: str
+    # Measured readings (canonical units) that grounded condition evaluation, reference-only
+    # clauses kept out of the actionable sheet, and correction lineage.
+    measured_readings: tuple[dict[str, Any], ...] = ()
+    reference_sentences: tuple[dict[str, Any], ...] = ()
+    superseded_receipt_ids: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize receipt to JSON-compatible dictionary."""

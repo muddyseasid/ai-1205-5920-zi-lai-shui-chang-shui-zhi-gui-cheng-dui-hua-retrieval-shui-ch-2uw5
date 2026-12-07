@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from .chlorine_turn_tracker import ChlorineTurnTrackerService
+from .condition_guard import ConditionGuardService, MetricReading, canonicalize_query_measurements
 from .core import OptimisticLockError, WaterWalDatabase, load_json_config
+from .lab_reading_ledger import LabReadingLedgerService
 from .plant_zone_acl_filter import AclConfigHashMismatchError, PlantZoneAclFilterService
 from .quote_fidelity_auditor import QuoteFidelityAuditorService
 from .sop_effective_timeline import (
@@ -52,6 +54,8 @@ class WaterPlantRagPipeline:
         self.quote_auditor = QuoteFidelityAuditorService(
             min_fidelity=float(defaults.get("min_quote_fidelity", 0.65)),
         )
+        self.condition_guard = ConditionGuardService()
+        self.reading_ledger = LabReadingLedgerService(db=self.db)
         self.evidence_journal = WaterRagEvidenceService(db=self.db)
         self.registry = WaterSopRegistryService(
             db=self.db,
@@ -68,13 +72,36 @@ class WaterPlantRagPipeline:
         query_ts: str,
         session_id: str = "S-DEFAULT",
         expected_config_hash: str | None = None,
+        explicit_readings: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Execute full 7-stage retrieval, ACL/timeline pruning, audit, and evidence recording."""
+        """Execute full 7-stage retrieval, ACL/timeline pruning, condition guard, audit, and evidence."""
         turn_res = self.turn_tracker.resolve_turn(
             session_id=session_id,
             plant_id=plant_id,
             raw_query=raw_query,
         )
+        # Unit-equivalent reporting (μg/L vs mg/L) is canonicalized so retrieval is identical.
+        canonical_query = canonicalize_query_measurements(turn_res.normalized_query)
+        readings = self.condition_guard.extract_readings(canonical_query)
+        extra = self._coerce_readings(explicit_readings)
+        if extra:
+            merged = {r.metric: r for r in readings}
+            for reading in extra:
+                merged[reading.metric] = reading
+            readings = tuple(merged.values())
+
+        for reading in readings:
+            self.reading_ledger.record_reading(
+                session_id=session_id,
+                plant_id=plant_id,
+                role_id=role_id,
+                reading=reading,
+                query_ts=query_ts,
+                is_correction=False,
+            )
+        # Include any previously recorded active readings from earlier turns in this session.
+        readings = self.reading_ledger.active_metric_readings(session_id, plant_id)
+
         snapshot = self.registry.get_snapshot()
         sops = list(snapshot.sops)
 
@@ -91,14 +118,16 @@ class WaterPlantRagPipeline:
             expected_config_hash=expected_config_hash,
         )
         retrieval = self.passage_finder.retrieve(
-            query=turn_res,
+            query=self._canonical_turn_result(turn_res, canonical_query),
             eligible_sops=list(timeline_result.effective_sops),
             top_k=int(self.defaults.get("top_k_passages", 4)),
         )
+        guard_result = self.condition_guard.evaluate(retrieval, readings)
         audit_report = self.quote_auditor.build_and_audit(
             acl_decision=acl_decision,
             timeline_result=timeline_result,
             retrieval_outcome=retrieval,
+            guard_result=guard_result,
         )
         receipt = self.evidence_journal.record_disposal_receipt(
             session_id=session_id,
@@ -108,6 +137,7 @@ class WaterPlantRagPipeline:
             timeline_result=timeline_result,
             audit_report=audit_report,
             retrieval_status=retrieval.status,
+            measured_readings=tuple(r.to_dict() for r in readings),
         )
 
         return {
@@ -118,6 +148,7 @@ class WaterPlantRagPipeline:
             "turn_resolution": {
                 "turn_index": turn_res.turn_index,
                 "normalized_query": turn_res.normalized_query,
+                "canonical_query": canonical_query,
                 "expanded_query": turn_res.expanded_query,
                 "inferred_zone_id": turn_res.inferred_zone_id,
                 "chemicals": list(turn_res.chemicals),
@@ -126,12 +157,14 @@ class WaterPlantRagPipeline:
                     {
                         "type": e.entity_type,
                         "value": e.canonical_value,
+                        "normalized_value": e.normalized_value or e.canonical_value,
                         "raw": e.raw_fragment,
                         "byte_span": [e.byte_start, e.byte_end],
                     }
                     for e in turn_res.entities
                 ],
             },
+            "measured_readings": [r.to_dict() for r in readings],
             "acl_summary": {
                 "allowed_sop_ids": list(acl_decision.allowed_sop_ids()),
                 "denied_count": len(acl_decision.denied_records),
@@ -150,13 +183,162 @@ class WaterPlantRagPipeline:
                 "hit_count": len(retrieval.passages),
                 "message": retrieval.message,
             },
+            "condition_guard": guard_result.to_dict(),
             "disposal_sheet": {
                 "summary_title": audit_report.audited_sheet.summary_title,
                 "audit_passed": audit_report.passed,
                 "overall_fidelity": audit_report.overall_fidelity,
                 "sentences": list(receipt.disposal_sentences),
+                "reference_sentences": list(receipt.reference_sentences),
             },
         }
+
+    @staticmethod
+    def _coerce_readings(raw: list[dict[str, Any]] | None) -> tuple[MetricReading, ...]:
+        """Convert API-supplied reading dicts into canonical MetricReading value objects."""
+        from .condition_guard import normalize_reading
+
+        if not raw:
+            return ()
+        coerced: list[MetricReading] = []
+        for item in raw:
+            coerced.append(
+                normalize_reading(
+                    metric=str(item["metric"]),
+                    raw_value=float(item["value"]),
+                    raw_unit=str(item["unit"]),
+                    source=str(item.get("source", "QUERY")),
+                )
+            )
+        return tuple(coerced)
+
+    @staticmethod
+    def _canonical_turn_result(turn_res, canonical_query: str):
+        """Return a turn result whose expanded query uses canonical-unit measurements."""
+        from dataclasses import replace
+
+        canonical_expanded = canonicalize_query_measurements(turn_res.expanded_query)
+        return replace(turn_res, expanded_query=canonical_expanded, normalized_query=canonical_query)
+
+    def correct_reading(
+        self,
+        role_id: str,
+        plant_id: str,
+        session_id: str,
+        query_ts: str,
+        corrected_readings: list[dict[str, Any]],
+        raw_query: str | None = None,
+        expected_config_hash: str | None = None,
+    ) -> dict[str, Any]:
+        """Apply a lab correction: supersede the old reading, invalidate receipts, and recompute."""
+        readings = self._coerce_readings(corrected_readings)
+        if not readings:
+            raise ValueError("corrected_readings must contain at least one metric reading")
+
+        correction_results = []
+        for reading in readings:
+            corrected = self.reading_ledger.record_reading(
+                session_id=session_id,
+                plant_id=plant_id,
+                role_id=role_id,
+                reading=reading,
+                query_ts=query_ts,
+                is_correction=True,
+            )
+            correction_results.append(corrected)
+
+        invalidated_receipt_ids = tuple(
+            dict.fromkeys(
+                receipt_id
+                for result in correction_results
+                for receipt_id in result.invalidated_receipt_ids
+            )
+        )
+        # Recompute retrieval and the disposal sheet together against the corrected readings.
+        recomposed_query = raw_query or self._compose_query_from_readings(
+            self.reading_ledger.active_metric_readings(session_id, plant_id)
+        )
+        turn_res = self.turn_tracker.resolve_turn(
+            session_id=session_id,
+            plant_id=plant_id,
+            raw_query=recomposed_query,
+        )
+        canonical_query = canonicalize_query_measurements(turn_res.normalized_query)
+        active_readings = self.reading_ledger.active_metric_readings(session_id, plant_id)
+
+        snapshot = self.registry.get_snapshot()
+        acl_decision = self.acl_filter.filter_sops(
+            role_id=role_id,
+            requested_plant_id=plant_id,
+            sops=list(snapshot.sops),
+            expected_config_hash=expected_config_hash,
+            zone_hint=turn_res.inferred_zone_id,
+        )
+        timeline_result = self.timeline_filter.filter_by_effective_time(
+            sops=list(acl_decision.allowed_sops),
+            query_ts=query_ts,
+            expected_config_hash=expected_config_hash,
+        )
+        retrieval = self.passage_finder.retrieve(
+            query=self._canonical_turn_result(turn_res, canonical_query),
+            eligible_sops=list(timeline_result.effective_sops),
+            top_k=int(self.defaults.get("top_k_passages", 4)),
+        )
+        guard_result = self.condition_guard.evaluate(retrieval, active_readings)
+        audit_report = self.quote_auditor.build_and_audit(
+            acl_decision=acl_decision,
+            timeline_result=timeline_result,
+            retrieval_outcome=retrieval,
+            guard_result=guard_result,
+        )
+        receipt = self.evidence_journal.record_disposal_receipt(
+            session_id=session_id,
+            raw_query=recomposed_query,
+            expanded_query=turn_res.expanded_query,
+            acl_decision=acl_decision,
+            timeline_result=timeline_result,
+            audit_report=audit_report,
+            retrieval_status=retrieval.status,
+            measured_readings=tuple(r.to_dict() for r in active_readings),
+            superseded_receipt_ids=invalidated_receipt_ids,
+        )
+
+        return {
+            "correction": {
+                "superseded_reading_ids": [
+                    rid
+                    for result in correction_results
+                    for rid in result.superseded_reading_ids
+                ],
+                "invalidated_receipt_ids": list(invalidated_receipt_ids),
+                "new_reading_ids": [result.new_reading.reading_id for result in correction_results],
+            },
+            "recomputed_receipt_id": receipt.receipt_id,
+            "status": receipt.status,
+            "config_hash": receipt.config_hash,
+            "measured_readings": [r.to_dict() for r in active_readings],
+            "condition_guard": guard_result.to_dict(),
+            "retrieval_summary": {
+                "status": retrieval.status,
+                "hit_count": len(retrieval.passages),
+                "message": retrieval.message,
+            },
+            "disposal_sheet": {
+                "summary_title": audit_report.audited_sheet.summary_title,
+                "audit_passed": audit_report.passed,
+                "overall_fidelity": audit_report.overall_fidelity,
+                "sentences": list(receipt.disposal_sentences),
+                "reference_sentences": list(receipt.reference_sentences),
+            },
+        }
+
+    @staticmethod
+    def _compose_query_from_readings(readings: tuple[MetricReading, ...]) -> str:
+        """Build a deterministic query string from active readings when none is supplied."""
+        if not readings:
+            return "水质实测值复核"
+        parts = [f"{r.metric} {r.raw_value} {r.raw_unit}" for r in readings]
+        return "化验室更正读数后复核：" + "，".join(parts)
 
     def publish_sop(
         self,

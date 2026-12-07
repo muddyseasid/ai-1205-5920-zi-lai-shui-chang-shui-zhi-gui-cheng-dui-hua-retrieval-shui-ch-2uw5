@@ -53,7 +53,8 @@ CHEMICAL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 MEASUREMENT_PATTERN = re.compile(
-    r"(?P<num>\d+(?:\.\d+)?)\s*(?P<unit>mg/L|NTU|kPa|%|分钟)",
+    r"(?P<num>\d+(?:\.\d+)?)\s*"
+    r"(?P<unit>(?:(?:μ|µ|u|ｕ)\s*g|[ｍm]g)\s*/\s*[ｌl]|NTU|kPa|%|分钟)",
     re.IGNORECASE,
 )
 
@@ -127,6 +128,19 @@ def _span_to_raw(
     return raw_text[c_start:c_end], c_start, c_end, b_start, b_end
 
 
+_MICRO_PREFIX_RE = re.compile(r"^(?:μ|µ|u)\s*g\s*/\s*l$", re.IGNORECASE)
+
+
+def _canonical_measurement(num_text: str, unit_text: str) -> str:
+    """Normalize a concentration measurement to mg/L; leave other units untouched."""
+    unit = unit_text.replace(" ", "")
+    if _MICRO_PREFIX_RE.match(unit):
+        value = float(num_text) / 1000.0
+        rendered = f"{value:.6f}".rstrip("0").rstrip(".")
+        return f"{rendered} mg/L"
+    return f"{num_text} {unit_text}"
+
+
 def analyze_utterance(raw_text: str) -> NormalizedUtterance:
     """Normalize raw utterance and extract chemical/measurement spans with exact byte offsets."""
     normalized, alignment = normalize_with_byte_offsets(raw_text)
@@ -158,6 +172,7 @@ def analyze_utterance(raw_text: str) -> NormalizedUtterance:
         n_start, n_end = match.span()
         raw_frag, c_start, c_end, b_start, b_end = _span_to_raw(raw_text, alignment, n_start, n_end)
         canonical_meas = f"{match.group('num')} {match.group('unit')}"
+        normalized_meas = _canonical_measurement(match.group("num"), match.group("unit"))
         key = ("MEASUREMENT", b_start, b_end)
         if raw_frag and key not in seen_spans:
             seen_spans.add(key)
@@ -170,6 +185,7 @@ def analyze_utterance(raw_text: str) -> NormalizedUtterance:
                     char_end=c_end,
                     byte_start=b_start,
                     byte_end=b_end,
+                    normalized_value=normalized_meas,
                 )
             )
 

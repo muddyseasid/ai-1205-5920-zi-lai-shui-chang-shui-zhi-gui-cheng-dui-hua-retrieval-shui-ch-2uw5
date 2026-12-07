@@ -230,5 +230,69 @@ class TestWaterPlantRagEndToEnd(unittest.TestCase):
                 thread.join(timeout=2)
 
 
+    def test_http_correction_invalidates_and_recomputes_disposal(self) -> None:
+        """Correcting a lab reading over HTTP supersedes old advice and recomputes the sheet."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            httpd, _ = create_server(host="127.0.0.1", port=0, db_path=str(Path(tmpdir) / "corr.db"))
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{port}"
+            try:
+                ask_req = urllib.request.Request(
+                    f"{base}/api/v1/water-rag/ask",
+                    data=json.dumps({
+                        "role_id": "CHEMIST_NORTH_CHL",
+                        "plant_id": "WP-NORTH",
+                        "query": "出厂水游离余氯 Cl2 为 0.36 mg/L，滤后浊度 0.34 NTU，怎么调 NaClO？",
+                        "query_ts": "2026-07-15T08:30:00Z",
+                        "session_id": "S-HTTP-CORR",
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(ask_req, timeout=3) as resp:
+                    ask_data = json.loads(resp.read().decode("utf-8"))
+                first_receipt = ask_data["receipt_id"]
+                self.assertIn(
+                    "P-NORTH-CHL-02-B",
+                    [s["cited_passage_id"] for s in ask_data["disposal_sheet"]["sentences"]],
+                )
+
+                correct_req = urllib.request.Request(
+                    f"{base}/api/v1/water-rag/readings/correct",
+                    data=json.dumps({
+                        "role_id": "CHEMIST_NORTH_CHL",
+                        "plant_id": "WP-NORTH",
+                        "session_id": "S-HTTP-CORR",
+                        "query_ts": "2026-07-15T09:00:00Z",
+                        "readings": [{"metric": "浊度", "value": 0.25, "unit": "NTU"}],
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(correct_req, timeout=3) as resp:
+                    corr_data = json.loads(resp.read().decode("utf-8"))
+                self.assertIn(first_receipt, corr_data["correction"]["invalidated_receipt_ids"])
+                self.assertEqual(corr_data["disposal_sheet"]["sentences"], [])
+                self.assertTrue(
+                    any(s["cited_passage_id"] == "P-NORTH-CHL-02-B"
+                        for s in corr_data["disposal_sheet"]["reference_sentences"])
+                )
+
+                with urllib.request.urlopen(
+                    f"{base}/api/v1/water-rag/readings?session_id=S-HTTP-CORR&plant_id=WP-NORTH",
+                    timeout=3,
+                ) as resp:
+                    readings = json.loads(resp.read().decode("utf-8"))
+                turbidity = next(r for r in readings["active_readings"] if r["metric"] == "浊度")
+                self.assertEqual(turbidity["value"], 0.25)
+                self.assertEqual(turbidity["status"], "ACTIVE")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join(timeout=2)
+
+
 if __name__ == "__main__":
     unittest.main()

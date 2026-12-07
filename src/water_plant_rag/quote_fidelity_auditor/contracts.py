@@ -28,6 +28,10 @@ class DisposalSheet:
     config_hash: str
     summary_title: str
     sentences: tuple[DisposalSentence, ...]
+    # Reference-only clauses (control targets, limits, calibration rules, and dosing clauses
+    # whose combined gating conditions are not met). They are kept out of the actionable
+    # sentences so they can never be mistaken for an operational instruction.
+    reference_sentences: tuple[DisposalSentence, ...] = ()
 
 
 @dataclass(frozen=True)

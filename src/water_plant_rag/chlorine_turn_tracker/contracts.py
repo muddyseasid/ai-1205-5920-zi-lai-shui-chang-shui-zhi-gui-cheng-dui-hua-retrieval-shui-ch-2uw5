@@ -16,6 +16,9 @@ class ExtractedEntitySpan:
     char_end: int
     byte_start: int
     byte_end: int
+    # Unit-normalized representation, e.g. "400 μg/L" -> "0.4 mg/L". Equal to canonical_value
+    # when the reported unit already matches the canonical unit or is not a concentration.
+    normalized_value: str = ""
 
 
 @dataclass(frozen=True)

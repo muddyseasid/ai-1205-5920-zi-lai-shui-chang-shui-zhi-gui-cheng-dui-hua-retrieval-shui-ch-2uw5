@@ -1,0 +1,95 @@
+{
+  "approach_ratio": 0.9,
+  "clause_rules": [
+    {
+      "passage_id": "P-NORTH-CHL-02-A",
+      "clause_kind": "REFERENCE",
+      "note": "出厂水游离余氯控制目标区间与管网末梢下限，属于控制目标参考，不是触发式操作指令"
+    },
+    {
+      "passage_id": "P-NORTH-CHL-02-B",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "余氯", "operator": "<", "threshold": 0.40, "unit": "mg/L"},
+        {"metric": "浊度", "operator": ">", "threshold": 0.30, "unit": "NTU"}
+      ],
+      "note": "余氯低于 0.40 mg/L 且浊度超过 0.30 NTU 两条同时成立才允许阶梯增投 NaClO，两端为严格边界"
+    },
+    {
+      "passage_id": "P-NORTH-CHL-02-C",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "氨氮", "operator": ">", "threshold": 0.60, "unit": "mg/L"}
+      ],
+      "note": "原水氨氮连续两小时高于 0.60 mg/L 才切换一氯胺协同稳氯"
+    },
+    {
+      "passage_id": "P-NORTH-O3-01-A",
+      "clause_kind": "REFERENCE",
+      "note": "预臭氧投加量与主臭氧余臭氧控制区间，属于参数参考"
+    },
+    {
+      "passage_id": "P-NORTH-O3-01-B",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "溴酸盐", "operator": "approaching", "threshold": 0.008, "unit": "mg/L", "approach_ratio": 0.9}
+      ],
+      "note": "溴酸盐接近 0.008 mg/L 警戒线（达到阈值 90% 起算）才下调主臭氧投加率；未接近时仅作参考"
+    },
+    {
+      "passage_id": "P-NORTH-FLOC-01-A",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "浊度", "operator": "within", "threshold": 80, "upper_threshold": 150, "unit": "NTU"}
+      ],
+      "note": "原水浊度突升至 80 至 150 NTU 区间才分级上调 PAC"
+    },
+    {
+      "passage_id": "P-NORTH-FLOC-01-B",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "浊度", "operator": ">", "threshold": 1.50, "unit": "NTU"}
+      ],
+      "note": "沉后水浊度连续高于 1.50 NTU 才开启斜管排泥阀"
+    },
+    {
+      "passage_id": "P-NORTH-LAB-01-A",
+      "clause_kind": "REFERENCE",
+      "note": "DPD 测定与在线仪表比对的化验室监测规程"
+    },
+    {
+      "passage_id": "P-NORTH-LAB-01-B",
+      "clause_kind": "REFERENCE",
+      "note": "浊度计三点校准与气泡干扰排查，属于校准参考"
+    },
+    {
+      "passage_id": "P-EAST-MEM-01-A",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "跨膜压差", "operator": ">=", "threshold": 110, "unit": "kPa"}
+      ],
+      "note": "跨膜压差升至 110 kPa（含边界）才触发 NaClO 化学加强反洗"
+    },
+    {
+      "passage_id": "P-EAST-MEM-01-B",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "浊度", "operator": ">", "threshold": 0.15, "unit": "NTU"}
+      ],
+      "note": "超滤产水浊度连续高于 0.15 NTU 才执行膜丝完整性压力衰减试验"
+    },
+    {
+      "passage_id": "P-EAST-CHL-01-A",
+      "clause_kind": "ACTION",
+      "conditions": [
+        {"metric": "余氯", "operator": "<", "threshold": 0.35, "unit": "mg/L"}
+      ],
+      "note": "清水池出口游离余氯低于 0.35 mg/L 才开启旁路 NaClO 计量泵补氯"
+    },
+    {
+      "passage_id": "P-SOUTH-EMERG-01-A",
+      "clause_kind": "REFERENCE",
+      "note": "二氧化氯投加率与亚氯酸盐上限的控制参数参考"
+    }
+  ]
+}

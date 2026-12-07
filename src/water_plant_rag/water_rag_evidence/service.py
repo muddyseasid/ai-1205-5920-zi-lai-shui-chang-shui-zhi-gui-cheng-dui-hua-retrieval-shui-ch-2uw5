@@ -81,6 +81,8 @@ class WaterRagEvidenceService:
         audit_report: QuoteAuditReport,
         retrieval_status: str,
         enforce_config_hash: bool = True,
+        measured_readings: tuple[dict[str, Any], ...] = (),
+        superseded_receipt_ids: tuple[str, ...] = (),
     ) -> DisposalEvidenceReceipt:
         """Persist a full provenance voucher for an answered or rejected chemist query."""
         if enforce_config_hash and acl_decision.config_hash != self._bound_config_hash:
@@ -126,6 +128,17 @@ class WaterRagEvidenceService:
             }
             for s in audit_report.audited_sheet.sentences
         )
+        reference = tuple(
+            {
+                "sentence_index": s.sentence_index,
+                "cited_sop_id": s.cited_sop_id,
+                "cited_passage_id": s.cited_passage_id,
+                "clause_no": s.clause_no,
+                "claim_text": s.claim_text,
+                "reference_only": True,
+            }
+            for s in audit_report.audited_sheet.reference_sentences
+        )
 
         receipt = DisposalEvidenceReceipt(
             receipt_id=f"EVD-{uuid.uuid4().hex[:12].upper()}",
@@ -145,6 +158,9 @@ class WaterRagEvidenceService:
             overall_fidelity=audit_report.overall_fidelity,
             leaked_sop_ids=audit_report.leaked_sop_ids,
             created_at=utc_now_iso(),
+            measured_readings=tuple(measured_readings),
+            reference_sentences=reference,
+            superseded_receipt_ids=tuple(superseded_receipt_ids),
         )
         self._receipts.append(receipt)
         if self._db is not None:

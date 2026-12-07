@@ -11,10 +11,12 @@
 - `src/water_plant_rag/plant_zone_acl_filter/`：水厂与净水车间/加药间权限前置裁剪与工艺库 `config_hash` 校验
 - `src/water_plant_rag/sop_effective_timeline/`：半开生效区间 `[valid_from, valid_to)` 过滤、重叠时间窗冲突校验与版本绑定
 - `src/water_plant_rag/turbidity_passage_finder/`：BM25 + 字符/词向量混合检索、max-shift Softmax、空检索安全返回与自由能 OOD 拒识
+- `src/water_plant_rag/condition_guard/`：实测读数单位归一化（μg/L↔mg/L）、组合条件严格边界求值与可执行/参考条款分离
+- `src/water_plant_rag/lab_reading_ledger/`：化验室读数台账、读数更动作废旧值与处置凭证失效重算
 - `src/water_plant_rag/quote_fidelity_auditor/`：处置单逐句引文忠实度核对与作废/跨厂引文阻断
 - `src/water_plant_rag/water_sop_registry_db/`：SOP 版本发布、废止、回滚与 `config_hash` 多模块广播
 - `src/water_plant_rag/water_rag_evidence/`：处置单溯源台账、拦截凭证与原子 JSON 导出
-- `configs/`：`water_plant_defaults.json` 与 `water_plant_policies.json`
+- `configs/`：`water_plant_defaults.json`、`water_plant_policies.json` 与 `water_plant_clause_rules.json`（条款条件闸门规则）
 - `sample_data/`：水厂规程库、化验员多轮对话样本与异常降级测试样例
 
 ## 快速运行
@@ -43,7 +45,9 @@ PYTHONPATH=src WATER_RAG_DB_PATH=/tmp/water_plant_rag.db python3 -m water_plant_
 核心接口：
 - `GET /healthz`
 - `GET /routes`
-- `POST /api/v1/water-rag/ask`
+- `POST /api/v1/water-rag/ask`（可选 `readings` 显式读数，余氯支持 μg/L 或 mg/L 报数）
+- `POST /api/v1/water-rag/readings/correct`（化验室更正读数，作废旧建议并一起重算检索与处置单）
+- `GET /api/v1/water-rag/readings?session_id=...&plant_id=...`（读数 ACTIVE/SUPERSEDED 生命周期）
 - `POST /api/v1/water-rag/sop/publish`
 - `POST /api/v1/water-rag/sop/rollback`
 - `GET /api/v1/water-rag/evidence/recent`
