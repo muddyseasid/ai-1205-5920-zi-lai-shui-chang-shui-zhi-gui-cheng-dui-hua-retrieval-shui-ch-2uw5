@@ -1,0 +1,14 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "water-plant-rag"
+version = "0.1.0"
+description = "Water plant SOP conversational retrieval with plant-zone ACL and effective-time invalidation"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.unittest]
+start_dir = "tests"
+pattern = "test_*.py"

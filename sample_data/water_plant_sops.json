@@ -1,0 +1,191 @@
+{
+  "sops": [
+    {
+      "sop_id": "SOP-WP-NORTH-CHL-01",
+      "plant_id": "WP-NORTH",
+      "zone_id": "Z-CHL",
+      "process_code": "CHL_POST_DOSING",
+      "title": "北郊水厂旧版高锰酸钾联用前加氯消毒规程",
+      "revision": 1,
+      "status": "DEPRECATED",
+      "valid_from": "2025-01-01T00:00:00Z",
+      "valid_to": "2026-06-01T00:00:00Z",
+      "required_clearance": "PLANT_OPERATOR",
+      "passages": [
+        {
+          "passage_id": "P-NORTH-CHL-01-A",
+          "clause_no": "3.1",
+          "text": "原水前加氯投加高锰酸钾与液氯联用，出厂水游离余氯 Cl2 维持在 0.30 至 0.60 mg/L，本旧版规程自2026年6月1日起废止。"
+        },
+        {
+          "passage_id": "P-NORTH-CHL-01-B",
+          "clause_no": "3.2",
+          "text": "当滤池出水浊度大于 0.40 NTU 时人工调高前加氯泵冲程，严禁在新版臭氧工艺启用后继续沿用。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-NORTH-CHL-02",
+      "plant_id": "WP-NORTH",
+      "zone_id": "Z-CHL",
+      "process_code": "CHL_POST_DOSING",
+      "title": "北郊水厂新版次氯酸钠后加氯与余氯稳控规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-06-01T00:00:00Z",
+      "valid_to": "2027-06-01T00:00:00Z",
+      "required_clearance": "PLANT_OPERATOR",
+      "passages": [
+        {
+          "passage_id": "P-NORTH-CHL-02-A",
+          "clause_no": "4.1",
+          "text": "北郊水厂滤后水采用次氯酸钠 NaClO 后加氯消毒，出厂水游离余氯 Cl2 控制目标为 0.45 至 0.80 mg/L，管网末梢不低于 0.12 mg/L。"
+        },
+        {
+          "passage_id": "P-NORTH-CHL-02-B",
+          "clause_no": "4.2",
+          "text": "若出厂水游离余氯 Cl2 低于 0.40 mg/L 且滤后浊度超过 0.30 NTU，按每升水增投 0.15 mg 有效氯阶梯上调 NaClO 隔膜泵频率，每 30 分钟复测一次。"
+        },
+        {
+          "passage_id": "P-NORTH-CHL-02-C",
+          "clause_no": "4.3",
+          "text": "原水氨氮 NH3-N 连续两小时高于 0.60 mg/L 时，在清水池入口切换一氯胺 NH2Cl 协同稳氯，控制氯氨质量比 4.2:1。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-NORTH-O3BAC-01",
+      "plant_id": "WP-NORTH",
+      "zone_id": "Z-O3BAC",
+      "process_code": "O3_BAC_DEEP",
+      "title": "北郊水厂臭氧-生物活性炭深度处理控制规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-03-01T00:00:00Z",
+      "valid_to": "2027-03-01T00:00:00Z",
+      "required_clearance": "SENIOR_CHEMIST",
+      "passages": [
+        {
+          "passage_id": "P-NORTH-O3-01-A",
+          "clause_no": "5.1",
+          "text": "北郊水厂预臭氧 O3 投加量设定为 0.80 至 1.20 mg/L，主臭氧接触池出水余臭氧保持在 0.05 至 0.15 mg/L。"
+        },
+        {
+          "passage_id": "P-NORTH-O3-01-B",
+          "clause_no": "5.2",
+          "text": "当原水溴离子升高导致溴酸盐 BrO3- 接近 0.008 mg/L 警戒线时，将主臭氧 O3 投加率下调 20% 并联动检测活性炭 BAC 滤池出水浊度不超过 0.20 NTU。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-NORTH-FLOC-01",
+      "plant_id": "WP-NORTH",
+      "zone_id": "Z-FLOC",
+      "process_code": "FLOC_PAC_HIGH_TURB",
+      "title": "北郊水厂高浊原水聚合氯化铝强化混凝规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-01-01T00:00:00Z",
+      "required_clearance": "SENIOR_CHEMIST",
+      "passages": [
+        {
+          "passage_id": "P-NORTH-FLOC-01-A",
+          "clause_no": "2.1",
+          "text": "原水浊度突升至 80 至 150 NTU 时，聚合氯化铝 PAC 投加率由 12 mg/L 分级上调至 18 至 26 mg/L，确保沉淀池出水浊度不超过 1.20 NTU。"
+        },
+        {
+          "passage_id": "P-NORTH-FLOC-01-B",
+          "clause_no": "2.2",
+          "text": "沉后水浊度连续高于 1.50 NTU 时开启斜管排泥阀并复核烧杯混凝实验最佳投药点。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-NORTH-LAB-01",
+      "plant_id": "WP-NORTH",
+      "zone_id": "Z-LAB",
+      "process_code": "LAB_DPD_TURB",
+      "title": "北郊化验室 DPD 余氯与散射浊度计校准规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-06-01T00:00:00Z",
+      "required_clearance": "PLANT_OPERATOR",
+      "passages": [
+        {
+          "passage_id": "P-NORTH-LAB-01-A",
+          "clause_no": "6.1",
+          "text": "化验员采用 DPD 分光光度法测定出厂水游离余氯 Cl2 与总氯，每 2 小时取样比对在线仪表偏差不超过 0.05 mg/L。"
+        },
+        {
+          "passage_id": "P-NORTH-LAB-01-B",
+          "clause_no": "6.2",
+          "text": "散射浊度计每日班前须用 0.02、1.0 与 10.0 NTU Formazin 标准液三点校准，滤后水浊度异常波动时优先排除气泡干扰。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-EAST-MEM-01",
+      "plant_id": "WP-EAST",
+      "zone_id": "Z-MEM",
+      "process_code": "EAST_UF_CEB",
+      "title": "东湖水厂超滤膜跨膜压差与化学加强反洗规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2027-12-31T00:00:00Z",
+      "required_clearance": "PLANT_OPERATOR",
+      "passages": [
+        {
+          "passage_id": "P-EAST-MEM-01-A",
+          "clause_no": "7.1",
+          "text": "东湖水厂超滤膜 UF 跨膜压差 TMP 升至 110 kPa 时触发次氯酸钠 NaClO 化学加强反洗 CEB，反洗药液有效氯浓度 120 mg/L，浸泡 20 分钟。"
+        },
+        {
+          "passage_id": "P-EAST-MEM-01-B",
+          "clause_no": "7.2",
+          "text": "超滤产水浊度应稳定低于 0.08 NTU，若连续高于 0.15 NTU 须立即执行膜丝完整性压力衰减试验。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-EAST-CHL-01",
+      "plant_id": "WP-EAST",
+      "zone_id": "Z-CHL",
+      "process_code": "EAST_CHL_TRIM",
+      "title": "东湖水厂清水池余氯衰减旁路补投规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-02-01T00:00:00Z",
+      "valid_to": "2027-02-01T00:00:00Z",
+      "required_clearance": "PLANT_OPERATOR",
+      "passages": [
+        {
+          "passage_id": "P-EAST-CHL-01-A",
+          "clause_no": "8.1",
+          "text": "东湖水厂清水池出口游离余氯 Cl2 低于 0.35 mg/L 时开启旁路 NaClO 计量泵补氯，控制出厂游离氯在 0.50 mg/L 左右。"
+        }
+      ]
+    },
+    {
+      "sop_id": "SOP-WP-SOUTH-EMERG-01",
+      "plant_id": "WP-SOUTH",
+      "zone_id": "Z-CHL",
+      "process_code": "SOUTH_CLO2_EMERG",
+      "title": "南滨应急厂二氧化氯投加与亚氯酸盐控制规程",
+      "revision": 1,
+      "status": "ACTIVE",
+      "valid_from": "2026-05-01T00:00:00Z",
+      "valid_to": "2027-05-01T00:00:00Z",
+      "required_clearance": "EMERGENCY_LEAD",
+      "passages": [
+        {
+          "passage_id": "P-SOUTH-EMERG-01-A",
+          "clause_no": "9.1",
+          "text": "南滨应急备用厂使用二氧化氯 ClO2 消毒，发生器出药投加率控制在 0.60 至 1.00 mg/L，出厂水亚氯酸盐 ClO2- 不得超过 0.70 mg/L。"
+        }
+      ]
+    }
+  ]
+}

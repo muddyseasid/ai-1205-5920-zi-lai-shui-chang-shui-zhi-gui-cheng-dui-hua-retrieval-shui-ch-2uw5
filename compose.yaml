@@ -1,0 +1,28 @@
+services:
+  water-plant-rag:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-18720}:8000"
+    environment:
+      PYTHONPATH: /app/src
+      WATER_RAG_DB_PATH: /app/var/water_plant_rag.db
+      WATER_RAG_PORT: "8000"
+    volumes:
+      - water_plant_rag_var:/app/var
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).read()",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  water_plant_rag_var:

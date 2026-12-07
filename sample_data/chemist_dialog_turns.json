@@ -1,0 +1,44 @@
+{
+  "sessions": [
+    {
+      "session_id": "S-NORTH-20260715-01",
+      "role_id": "CHEMIST_NORTH_CHL",
+      "plant_id": "WP-NORTH",
+      "query_ts": "2026-07-15T08:30:00Z",
+      "turns": [
+        {
+          "turn_index": 1,
+          "utterance": "北郊加氯消毒间刚测出厂水 Ｃｌ₂ 掉到 ０．３６ ｍｇ／Ｌ，浊度 ０．３４ ＮＴＵ。",
+          "expected_chemicals": ["Cl2"],
+          "expected_zone": "Z-CHL"
+        },
+        {
+          "turn_index": 2,
+          "utterance": "那 ＮａＣｌＯ 泵频率该怎么阶梯上调，还需要测氨氮 ＮＨ₃－Ｎ 吗？",
+          "expected_chemicals": ["NaClO", "NH3-N"],
+          "expected_zone": "Z-CHL"
+        }
+      ]
+    },
+    {
+      "session_id": "S-NORTH-20260801-02",
+      "role_id": "CHEMIST_NORTH_FULL",
+      "plant_id": "WP-NORTH",
+      "query_ts": "2026-08-01T14:15:00Z",
+      "turns": [
+        {
+          "turn_index": 1,
+          "utterance": "臭氧-活性炭车间主臭氧 Ｏ₃ 接触池溴酸盐 ＢｒＯ₃⁻ 偏高接近 0.008 mg/L。",
+          "expected_chemicals": ["O3", "BrO3-"],
+          "expected_zone": "Z-O3BAC"
+        },
+        {
+          "turn_index": 2,
+          "utterance": "它下调后碳滤池出水浊度限值是多少？",
+          "expected_chemicals": ["O3"],
+          "expected_zone": "Z-O3BAC"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "case_id": "CASE-EXPIRED-BOUNDARY",
+      "description": "恰好在旧版 SOP valid_to 边界时刻查询，验证半开区间 [valid_from, valid_to) 屏蔽已废止规程",
+      "role_id": "CHEMIST_NORTH_CHL",
+      "plant_id": "WP-NORTH",
+      "query_ts": "2026-06-01T00:00:00Z",
+      "utterance": "前加氯高锰酸钾与 Ｃｌ₂ 联用怎么控制？",
+      "expected_blocked_sop": "SOP-WP-NORTH-CHL-01"
+    },
+    {
+      "case_id": "CASE-CROSS-PLANT-ACL",
+      "description": "北郊水厂加氯化验员跨厂查询东湖水厂超滤膜 CEB 参数，验证跨水厂权限隔离拦截",
+      "role_id": "CHEMIST_NORTH_CHL",
+      "plant_id": "WP-EAST",
+      "query_ts": "2026-07-15T09:00:00Z",
+      "utterance": "东湖超滤膜 UF 跨膜压差 TMP 110 kPa 时 NaClO 反洗浓度多少？",
+      "expected_status": "EMPTY_CANDIDATES"
+    },
+    {
+      "case_id": "CASE-OOD-NON-WATER",
+      "description": "输入非水厂领域的机票与股票收益问询，验证自由能 OOD 拒识",
+      "role_id": "CHEMIST_NORTH_FULL",
+      "plant_id": "WP-NORTH",
+      "query_ts": "2026-07-15T09:05:00Z",
+      "utterance": "请帮我查询明天北京飞上海的机票折扣并推荐几只高股息科技股票",
+      "expected_status": "OOD_REJECTED"
+    },
+    {
+      "case_id": "CASE-STALE-CONFIG-HASH",
+      "description": "携带过期工艺库 config_hash 发起检索，验证版本失效防篡改拦截",
+      "role_id": "CHEMIST_NORTH_CHL",
+      "plant_id": "WP-NORTH",
+      "query_ts": "2026-07-15T09:10:00Z",
+      "utterance": "出厂水 Ｃｌ₂ 低于 0.40 mg/L 如何补加 ＮａＣｌＯ？",
+      "stale_config_hash": "0000000000000000stalehash",
+      "expected_error": "CONFIG_HASH_MISMATCH"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "roles": {
+    "CHEMIST_NORTH_CHL": {
+      "allowed_plants": ["WP-NORTH"],
+      "allowed_zones": ["Z-CHL", "Z-LAB"],
+      "clearance": "PLANT_OPERATOR",
+      "can_publish": false
+    },
+    "CHEMIST_NORTH_FULL": {
+      "allowed_plants": ["WP-NORTH"],
+      "allowed_zones": ["Z-CHL", "Z-FLOC", "Z-O3BAC", "Z-LAB"],
+      "clearance": "SENIOR_CHEMIST",
+      "can_publish": false
+    },
+    "CHEMIST_EAST_MEM": {
+      "allowed_plants": ["WP-EAST"],
+      "allowed_zones": ["Z-MEM", "Z-LAB"],
+      "clearance": "PLANT_OPERATOR",
+      "can_publish": false
+    },
+    "CHEMIST_SOUTH_EMERG": {
+      "allowed_plants": ["WP-SOUTH"],
+      "allowed_zones": ["Z-CHL", "Z-FLOC"],
+      "clearance": "EMERGENCY_LEAD",
+      "can_publish": false
+    },
+    "CHIEF_AUDITOR": {
+      "allowed_plants": ["WP-NORTH", "WP-EAST", "WP-SOUTH"],
+      "allowed_zones": ["Z-CHL", "Z-FLOC", "Z-O3BAC", "Z-MEM", "Z-LAB"],
+      "clearance": "CHIEF_AUDITOR",
+      "can_publish": true
+    }
+  },
+  "plant_names": {
+    "WP-NORTH": "北郊水厂",
+    "WP-EAST": "东湖水厂",
+    "WP-SOUTH": "南滨应急备用厂"
+  },
+  "zone_names": {
+    "Z-CHL": "加氯消毒间",
+    "Z-FLOC": "混凝沉淀车间",
+    "Z-O3BAC": "臭氧-活性炭深度处理车间",
+    "Z-MEM": "超滤膜车间",
+    "Z-LAB": "中心化验室"
+  }
+}
